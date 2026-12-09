@@ -1,0 +1,184 @@
+import React from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+
+type Props = { register?: boolean };
+
+export default function AuthBrandPanel({ register = false }: Props) {
+  return (
+    <View style={styles.panel}>
+      <View style={styles.brand}>
+        <View style={styles.logo}><Text style={styles.logoGlyph}>◇</Text></View>
+        <View>
+          <Text style={styles.brandName}>SecureLink</Text>
+          <Text style={styles.tagline}>Secure Connections. Smarter Learning.</Text>
+        </View>
+      </View>
+
+      <View style={styles.lowerContent}>
+        <View style={styles.introCard}>
+          <View style={styles.badge}>
+            <View style={styles.badgeDot} />
+            <Text style={styles.badgeText}>{register ? 'Student & Lab Access' : 'Interactive Security Labs'}</Text>
+          </View>
+          <Text style={styles.heading}>
+            {register ? 'Start Learning\nApplied Cryptography' : 'Master Cryptographic\nHandshakes & MITM Defense'}
+          </Text>
+          <Text style={styles.description}>
+            {register
+              ? 'Create an account to step through ECDH key exchanges, server authentication, and Man-in-the-Middle attack simulations.'
+              : "Explore how Alice and Bob establish encrypted channels — and see how Mallory's interception attempts are detected in real time."}
+          </Text>
+        </View>
+
+        {!register ? (
+          <View style={styles.featureRow}>
+            <View style={styles.featureCard}>
+              <Text style={styles.featureTitle}>Handshake Flow</Text>
+              <Text style={styles.featureDescription}>ECDH & Key Derivation</Text>
+            </View>
+            <View style={styles.featureCard}>
+              <Text style={styles.featureTitle}>Attack Analysis</Text>
+              <Text style={styles.featureDescription}>MITM Detection Labs</Text>
+            </View>
+          </View>
+        ) : null}
+      </View>
+      <View pointerEvents="none" style={styles.orb} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  panel: {
+    flex: 1,
+    minWidth: 0,
+    backgroundColor: '#101D50',
+    paddingHorizontal: 28,
+    paddingVertical: 24,
+    justifyContent: 'space-between',
+    overflow: 'hidden',
+  },
+  brand: { flexDirection: 'row', alignItems: 'center' },
+  logo: {
+    width: 24, height: 24, borderRadius: 7, backgroundColor: '#1B2CC1',
+    borderWidth: 1, borderColor: '#7692FF', alignItems: 'center', justifyContent: 'center', marginRight: 8,
+  },
+  logoGlyph: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  brandName: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
+  tagline: { color: '#ABD2FA', fontSize: 6.5, marginTop: 2 },
+  lowerContent: { width: '100%', maxWidth: 390, alignSelf: 'center', marginBottom: 6 },
+  introCard: { backgroundColor: '#14245A', borderWidth: 1, borderColor: '#263B7A', borderRadius: 11, padding: 15, marginBottom: 10 },
+  badge: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: '#20336E', borderRadius: 12, paddingHorizontal: 7, paddingVertical: 4, marginBottom: 10 },
+  badgeDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#7692FF', marginRight: 5 },
+  badgeText: { color: '#ABD2FA', fontSize: 7 },
+  heading: { color: '#FFFFFF', fontSize: 17, lineHeight: 21, fontWeight: '700', marginBottom: 7 },
+  description: { color: '#AABCEB', fontSize: 8, lineHeight: 13 },
+  featureRow: { flexDirection: 'row' },
+  featureCard: { flex: 1, backgroundColor: '#111F50', borderWidth: 1, borderColor: '#263B7A', borderRadius: 8, padding: 9, marginRight: 7 },
+  featureTitle: { color: '#DCE7FF', fontSize: 7, fontWeight: '700', marginBottom: 4 },
+  featureDescription: { color: '#8299D7', fontSize: 6.5 },
+  orb: { position: 'absolute', width: 180, height: 180, borderRadius: 90, borderWidth: 1, borderColor: 'rgba(118,146,255,0.07)', right: -95, top: 110 },
+});
+
+import React from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, ViewStyle } from 'react-native';
+
+type Props = {
+  title: string;
+  onPress: () => void;
+  secondary?: boolean;
+  loading?: boolean;
+  style?: ViewStyle;
+};
+
+export default function AuthButton({ title, onPress, secondary = false, loading = false, style }: Props) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={loading}
+      style={({ pressed }) => [
+        styles.button,
+        secondary ? styles.secondary : styles.primary,
+        pressed && styles.pressed,
+        style,
+      ]}
+    >
+      {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.text}>{title}</Text>}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: {
+    minHeight: 43,
+    width: '100%',
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  primary: { backgroundColor: '#1B2CC1' },
+  secondary: { backgroundColor: 'transparent', borderWidth: 1, borderColor: '#40569D' },
+  pressed: { opacity: 0.82 },
+  text: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+});
+
+import React, { useState } from 'react';
+import { StyleSheet, Text, TextInput, View, Pressable, TextInputProps } from 'react-native';
+
+type Props = TextInputProps & {
+  label: string;
+  leadingIcon?: string;
+  secure?: boolean;
+};
+
+export default function AuthInput({ label, leadingIcon, secure = false, style, ...inputProps }: Props) {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.inputShell}>
+        {leadingIcon ? <Text style={styles.leadingIcon}>{leadingIcon}</Text> : null}
+        <TextInput
+          {...inputProps}
+          secureTextEntry={secure && !visible}
+          placeholderTextColor="#8292C4"
+          style={[styles.input, style]}
+          autoCapitalize={inputProps.keyboardType === 'email-address' ? 'none' : inputProps.autoCapitalize}
+        />
+        {secure ? (
+          <Pressable onPress={() => setVisible(current => !current)} hitSlop={8} style={styles.visibilityButton}>
+            <Text style={styles.visibilityText}>{visible ? 'Hide' : 'Show'}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  field: { width: '100%', marginBottom: 13 },
+  label: { color: '#DCE7FF', fontSize: 10, fontWeight: '600', marginBottom: 6 },
+  inputShell: {
+    minHeight: 39,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#0B1947',
+    borderWidth: 1,
+    borderColor: '#263B7A',
+    borderRadius: 6,
+    paddingHorizontal: 10,
+  },
+  leadingIcon: { color: '#7692FF', fontSize: 12, marginRight: 8, width: 13, textAlign: 'center' },
+  input: {
+    flex: 1,
+    color: '#FFFFFF',
+    fontSize: 10,
+    paddingVertical: 9,
+    minWidth: 0,
+    ...( { outlineStyle: 'none' } as any ),
+  },
+  visibilityButton: { paddingLeft: 8, paddingVertical: 6 },
+  visibilityText: { color: '#7692FF', fontSize: 9, fontWeight: '600' },
+});

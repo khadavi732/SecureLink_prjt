@@ -61,6 +61,20 @@ Kedua dokumen menjadi acuan ruang lingkup, kontrak API, pembagian tugas, dan kri
 - Private key dan shared secret tidak boleh dikirim ke frontend atau ditulis ke event log.
 - SecureLink adalah simulasi edukatif, bukan implementasi TLS produksi.
 
-## Menjalankan aplikasi
+## Menjalankan frontend
 
-Belum tersedia. Petunjuk instalasi dan cara menjalankan frontend/backend akan ditambahkan setelah implementasi dimulai.
+Frontend autentikasi tersedia di `frontend/` dan menggunakan React Native Web.
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Mode demo dapat digunakan tanpa menjalankan backend. Masuk dengan username
+`admin` dan password `admin`; setelah masuk, halaman dashboard menyediakan
+pratinjau lokal untuk Secure Handshake dan MITM Defense.
+
+Kredensial tersebut ditanam di frontend untuk demo kelas saja, bukan autentikasi
+aman. Jangan gunakan mode ini untuk aplikasi produksi. Registrasi dan reset
+password tidak tersedia dalam mode offline.
