@@ -1,5 +1,7 @@
 import datetime
+import re
 import sqlite3
+import uuid
 import bcrypt
 import jwt
 from flask import Blueprint, request, jsonify
@@ -8,30 +10,72 @@ from middleware.auth_middleware import token_required, TOKEN_BLOCKLIST, get_jwt_
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
+EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
 @auth_bp.route("/register", methods=["POST"])
 def register():
-    body = request.get_json(silent=True) or {}
-    name = (body.get("name") or "").strip()
-    email = (body.get("email") or "").strip().lower()
-    password = body.get("password") or ""
-
-    if not name or not email or not password:
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
         return jsonify({
             "success": False,
-            "message": "Nama, email, dan password wajib diisi.",
+            "message": "Format request JSON tidak valid.",
             "data": None
         }), 400
 
-    if len(password) < 6:
+    raw_name = body.get("name")
+    raw_email = body.get("email")
+    raw_password = body.get("password")
+
+    if not isinstance(raw_name, str) or not isinstance(raw_email, str) or not isinstance(raw_password, str):
         return jsonify({
             "success": False,
-            "message": "Password minimal 6 karakter.",
+            "message": "Nama, email, dan password harus berupa teks.",
             "data": None
         }), 400
 
-    password_hash = bcrypt.hashpw(
-        password.encode("utf-8"), bcrypt.gensalt()
-    ).decode("utf-8")
+    if "\x00" in raw_name or "\x00" in raw_email or "\x00" in raw_password:
+        return jsonify({
+            "success": False,
+            "message": "Input mengandung karakter tidak valid.",
+            "data": None
+        }), 400
+
+    name = raw_name.strip()
+    email = raw_email.strip().lower()
+    password = raw_password
+
+    if not name or len(name) > 100:
+        return jsonify({
+            "success": False,
+            "message": "Nama wajib diisi (maksimal 100 karakter).",
+            "data": None
+        }), 400
+
+    if not email or len(email) > 254 or not EMAIL_REGEX.match(email):
+        return jsonify({
+            "success": False,
+            "message": "Format email tidak valid.",
+            "data": None
+        }), 400
+
+    if len(password) < 6 or len(password) > 128:
+        return jsonify({
+            "success": False,
+            "message": "Password harus 6 hingga 128 karakter.",
+            "data": None
+        }), 400
+
+    try:
+        password_hash = bcrypt.hashpw(
+            password.encode("utf-8"), bcrypt.gensalt()
+        ).decode("utf-8")
+    except (ValueError, UnicodeEncodeError):
+        return jsonify({
+            "success": False,
+            "message": "Password mengandung karakter yang tidak didukung.",
+            "data": None
+        }), 400
+
     created_at = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
 
     db = get_db()
@@ -62,9 +106,33 @@ def register():
 
 @auth_bp.route("/login", methods=["POST"])
 def login():
-    body = request.get_json(silent=True) or {}
-    email = (body.get("email") or "").strip().lower()
-    password = body.get("password") or ""
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({
+            "success": False,
+            "message": "Format request JSON tidak valid.",
+            "data": None
+        }), 400
+
+    raw_email = body.get("email")
+    raw_password = body.get("password")
+
+    if not isinstance(raw_email, str) or not isinstance(raw_password, str):
+        return jsonify({
+            "success": False,
+            "message": "Email dan password wajib diisi dengan benar.",
+            "data": None
+        }), 400
+
+    if "\x00" in raw_email or "\x00" in raw_password:
+        return jsonify({
+            "success": False,
+            "message": "Email atau password salah.",
+            "data": None
+        }), 401
+
+    email = raw_email.strip().lower()
+    password = raw_password
 
     if not email or not password:
         return jsonify({
@@ -76,19 +144,27 @@ def login():
     db = get_db()
     user = db.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
 
-    if not user or not bcrypt.checkpw(
-        password.encode("utf-8"), user["password_hash"].encode("utf-8")
-    ):
+    try:
+        is_valid = bool(user) and bcrypt.checkpw(
+            password.encode("utf-8"), user["password_hash"].encode("utf-8")
+        )
+    except (ValueError, UnicodeEncodeError):
+        is_valid = False
+
+    if not is_valid:
         return jsonify({
             "success": False,
             "message": "Email atau password salah.",
             "data": None
         }), 401
 
+    now = datetime.datetime.now(datetime.timezone.utc)
     payload = {
         "user_id": user["id"],
         "email": user["email"],
-        "exp": datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=24)
+        "jti": str(uuid.uuid4()),
+        "iat": now,
+        "exp": now + datetime.timedelta(hours=24)
     }
     access_token = jwt.encode(payload, get_jwt_secret(), algorithm="HS256")
 
